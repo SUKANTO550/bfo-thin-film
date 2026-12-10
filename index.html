@@ -4047,7 +4047,7 @@
         if (cur.k === 'cool') row.coolNote = e >= cur.t ? `Cooled ${fmt(cur.t)} ✓` : `⚠️ Not cooled properly: ${fmt(e)} of ${fmt(cur.t)}`;
       }
       function startLayer(s){
-        const c = s.run = lc(s, s.layer); s.si = 0; s.t0 = startNow();
+        const c = s.run = lc(s, s.layer); s.si = 0; s.t0 = startNow(); s.ls = s.t0;
         s.log.push({ layer:s.layer + 1, type:c.type, start:s.t0, date:localDateStamp(), s1:`${c.s1rpm} rpm / ${c.s1t} s`, s2:`${c.s2rpm} rpm / ${c.s2t} s`,
           vol:c.vol, program:programText(c), plates:c.plates.map(p => ({ name:p.name, temp:p.temp })) });
         S.pipette = c.type;                       // the pipette now holds this precursor
@@ -4150,7 +4150,7 @@
 
       function renderTrack(){
         makePlan();
-        const ord = S.slides.filter(s => s.si >= 0).map(s => ({ s, j:journey(s) })).sort((a, b) => a.j.ready - b.j.ready || b.j.pos - a.j.pos);
+        const ord = S.slides.filter(s => s.si >= 0).map(s => ({ s, j:journey(s) })).sort((a, b) => (a.s.ls ?? a.s.t0) - (b.s.ls ?? b.s.t0) || a.s.id - b.s.id); /* owner: order = order of starting the layer */
         S.slides.forEach(s => s._rank = -1); ord.forEach((o, i) => o.s._rank = i);
         const nOut = ord.filter(o => !o.j.cooling).length, nCool = ord.length - nOut;
         const lanes = ord.map((o, i) => { const s = o.s, j = o.j, cur = j.st[s.si], due = j.over >= 0, urgent = due && !j.cooling;
@@ -4169,7 +4169,7 @@
         else nb = `<div class="nextspin idle"><span class="ni">🌀</span><div>No slide to spin<small>all busy or finished</small></div><span class="big">–</span></div>`;
         $('spNext').innerHTML = nb;
         const tr = $('spTrack');
-        tr.innerHTML = `<div class="tt"><span>IN PROCESS · ① first</span><span>${nOut} out · ${nCool} cooling · ${6 - nOut} in place</span></div>` +
+        tr.innerHTML = `<div class="tt"><span>IN PROCESS · ① started first</span><span>${nOut} out · ${nCool} cooling · ${6 - nOut} in place</span></div>` +
           (lanes ? `<div class="lanes">${lanes}</div>` : '<div class="allin">📍 All 6 slides are resting in their places.</div>');
         tr.querySelectorAll('.lane').forEach(l => l.onclick = () => { const el = $('spSl' + l.dataset.id);
           el.classList.add('ping'); setTimeout(() => el.classList.remove('ping'), 1200); });
